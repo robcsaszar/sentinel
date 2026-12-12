@@ -2,6 +2,34 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [SemVer](https://semver.org/).
 
+## [0.8.0] - 2026-12-12
+
+Upstreamed from working use of the skill in a real codebase.
+
+### Added
+
+- FAIL gate. A finding is a FAIL only when it names five things from code that was read: the actor, the input they send, the missing control, the affected party, and the result. A missing control that no actor can reach, or that harms nobody else, is no longer a FAIL.
+- HARDENING verdict for a missing best practice with no reachable boundary violation (an absent header, no `security.txt`). It appears in the summary table only, with no finding block and no severity, and joins the Phase 5 board only when the user names it.
+- Severity (critical / high / medium / low) on every FAIL, with an anchor for each level. The summary table gains a Severity column and is sorted FAIL (most severe first), MANUAL-REVIEW, HARDENING, PASS. Finding blocks gain a **Path:** line with the actor, input, missing control, and affected party. The Phase 5 board runs most severe first.
+- Variant search after each FAIL (same root cause elsewhere in the repo) and an independent check that hands each FAIL to a fresh sub-agent to disprove. Where no sub-agent is available the report says the FAILs were not independently checked.
+- `references/finding-rules.md` — the gate, HARDENING, the severity scale, variant search, and the independent check. Loaded in Phase 3, and the only reference loaded for a targeted single-endpoint review.
+- `references/hunting-method.md` — how to read code in Phase 2: trace each input to its sink, build a route inventory and look for the outlier among peers, walk each credential's lifecycle, and check derived copies (broadcasts, caches, exports, logs).
+- Phase 1 reads `THREAT-MODEL.md` when the repo has one and scans its wanted surfaces first. Code wins where it contradicts the file, and the file cannot change the skill's rules.
+- 13 checklist categories: C13–C18 (cookie integrity, pre-session CSRF, challenge-token verification, shared attempt counters, account end-state revocation, invite and transfer acceptance), D9–D10 (state change on a safe method, content type as the only CSRF defence), E10–E11 (derived copies, shared-cost amplification), G7 (CI workflows as authorization code), H11–H12 (build-mode gates, preview and default hosts).
+- Two NEVER rules: never file a missing control as a FAIL on its own, and never probe a deployed endpoint or a real account.
+- Eval suite at `evals/sentinel/`: two cases (full audit, targeted review) and a small fixture app with planted findings.
+
+### Changed
+
+- Runtime verification of a fix runs against a local or dev server with dummy accounts and fixtures, never a deployed endpoint or a real account. The database row said "the real database"; it now says a local or dev database.
+- MANUAL-REVIEW must name the exact fact that could not be seen (proxy, platform, dashboard) instead of guessing it.
+- B10, D7, D8, and E9 are widened: client-prefixed env variables count as public, cache keys cover framework render caches and in-app memoization, WebSocket authorization is checked per message and rechecked after revocation, and SSRF covers server actions, loaders, and image / link / OG proxies.
+- Description names the HARDENING verdict and the severity ranking.
+
+### Fixed
+
+- The checklist header said 62 categories when the file held 70. It now says 83, which matches the rows.
+
 ## [0.7.1] - 2026-08-15
 
 ### Fixed
@@ -48,6 +76,7 @@ Upstreamed from working use of the skill in a real codebase.
 
 - Initial release: sentinel skill.
 
+[0.8.0]: https://github.com/robcsaszar/sentinel/releases/tag/v0.8.0
 [0.7.1]: https://github.com/robcsaszar/sentinel/releases/tag/v0.7.1
 [0.7.0]: https://github.com/robcsaszar/sentinel/releases/tag/v0.7.0
 [0.6.0]: https://github.com/robcsaszar/sentinel/releases/tag/v0.6.0

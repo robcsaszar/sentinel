@@ -1,6 +1,8 @@
 # Security Audit Checklist
 
-62 categories across 8 groups. Work through every item. Mark PASS / FAIL / MANUAL-REVIEW for each.
+83 categories across 8 groups. Work through every item. Mark PASS / FAIL / HARDENING / MANUAL-REVIEW for each.
+
+A row describes a control, not a vulnerability. A missing control alone is HARDENING; it is a FAIL only when the gate in `finding-rules.md` holds — a named actor can reach it and someone else is harmed.
 
 ---
 
@@ -32,7 +34,7 @@
 | B7 | Clickjacking | `X-Frame-Options: DENY` or `frame-ancestors: 'none'` in CSP |
 | B8 | Tabnabbing | `<a target="_blank">` links include `rel="noopener noreferrer"` |
 | B9 | postMessage security | Any `window.addEventListener('message', ...)` handler validates `event.origin` before acting |
-| B10 | Sensitive data in bundles | Client-side JS bundle does not embed server secrets; Vite/webpack env var handling reviewed; source maps not served in production |
+| B10 | Sensitive data in bundles | Client-side JS bundle does not embed server secrets; Vite/webpack env var handling reviewed; source maps not served in production; variables with the client prefix (`VITE_`, `PUBLIC_`, `NEXT_PUBLIC_`) are treated as public |
 | B11 | localStorage abuse | Session tokens and secrets not stored in `localStorage` or `sessionStorage` (XSS-accessible); only non-sensitive preferences stored there |
 
 ---
@@ -53,6 +55,12 @@
 | C10 | Session fixation | New session token issued on privilege change (login, role grant); old token invalidated |
 | C11 | JWT / token weaknesses | If JWT: algorithm explicitly set and not `none`; `alg` header not trusted from the token itself; HS256 secret is long and random |
 | C12 | OAuth / SSO misconfig | If using OAuth: `state` parameter used and validated; `redirect_uri` strictly allowlisted; `code` exchanged server-side |
+| C13 | Cookie integrity | A cookie carrying identity, role, or tenant is an opaque server-side session reference, or carries an HMAC verified before any field is read; a client-readable ID alone never selects the account |
+| C14 | Pre-session CSRF | Login, SSO callback, magic-link, and account-link routes check a pre-session token or `state` bound to this browser before setting the session |
+| C15 | Challenge-token verification | CAPTCHA / Turnstile tokens verified server-side against the provider API with the secret; expected action and hostname checked; failure or no answer rejects the request |
+| C16 | Shared attempt counters | Attempt limits on a secret (password, one-time code, recovery code) are keyed on server-derived values and shared by every route that verifies that secret; a new challenge does not reset them; lockout cannot be used to deny the owner indefinitely |
+| C17 | Account end-state revocation | Disable, delete, and password change revoke every session, refresh token, API key, and open connection of the account; a released email or username does not resolve to old credentials |
+| C18 | Invite and transfer acceptance | Acceptance rechecks the issuer still holds authority, takes recipient/role/target from the stored artifact (not request fields), enforces expiry, and consumes the artifact once in the same transaction |
 
 ### C5 platform ceiling — PBKDF2 on Cloudflare Workers and Pages
 
@@ -83,8 +91,10 @@ Where the ceiling binds, check that the compensating controls are actually prese
 | D4 | Security headers | `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` set; no unnecessary headers exposing server version |
 | D5 | Host header injection | No redirect, email link, or password-reset URL constructed from the `Host` header without validation against an allowlist |
 | D6 | HTTP request smuggling | If behind a reverse proxy, `Content-Length` and `Transfer-Encoding` handling is consistent; proxy strips or normalises ambiguous headers |
-| D7 | Cache poisoning | Cache keys include all security-relevant headers; `Vary` headers correct; CDN does not cache Set-Cookie responses |
-| D8 | WebSocket security | If used: WS origin validated on handshake; authentication token checked before accepting connection |
+| D7 | Cache poisoning | Every input the producer reads (host, cookies, role, auth state) is in the cache key, or the response is not shared; applies to CDN, framework render caches, and in-app memoization; `Vary` correct; CDN does not cache Set-Cookie responses |
+| D8 | WebSocket security | If used: WS origin validated on handshake; authentication token checked before accepting connection; authorization checked per message, not only at connect; long-lived connections closed or rechecked after logout or revocation |
+| D9 | State change on safe method | No GET / HEAD / OPTIONS handler writes state, sends a message, or changes the session; CSRF-exempt methods are truly read-only |
+| D10 | Content type as only CSRF defence | A route relying on a JSON-only body rejects form, multipart, and `text/plain` content types before decoding |
 
 ---
 
@@ -100,7 +110,9 @@ Where the ceiling binds, check that the compensating controls are actually prese
 | E6 | IDOR | Resource lookups by ID include ownership check (`WHERE id = ? AND owner_id = ?`); admin endpoints separate from user endpoints |
 | E7 | Excessive data exposure | API responses return only fields the client needs; no `SELECT *` where sensitive columns (password_hash, internal flags) could leak |
 | E8 | Pagination limits | List endpoints enforce a maximum page size; no endpoint returns unbounded results |
-| E9 | SSRF | Server-side HTTP calls do not use user-supplied URLs; if they must, URL is validated against a protocol+hostname allowlist before the request is made |
+| E9 | SSRF | Server-side HTTP calls do not use user-supplied URLs; if they must, URL is validated against a protocol+hostname allowlist before the request is made; covers server actions, loaders, image / link / OG proxies; relative URLs resolve against a fixed base, never request headers; server credentials attach only to fixed backends |
+| E10 | Derived copies | Fields filtered on the primary response are also filtered in broadcasts, snapshots, caches, exports, logs, and search; no object spread of an internal record into an outbound payload |
+| E11 | Shared-cost amplification | Stored user input that is later re-sent to others (broadcasts, public reads) has both a per-item size cap and a count cap; work before auth is bounded; a single request cannot impose superlinear cost on a shared process |
 
 ---
 
@@ -127,6 +139,7 @@ Where the ceiling binds, check that the compensating controls are actually prese
 | G4 | Typosquatting | Package names in `package.json` checked against known typosquats of popular packages |
 | G5 | Secrets in history | `git log` and `.env*` files checked for accidentally committed secrets; `.gitignore` covers `.env` variants |
 | G6 | Build-time secret exposure | CI environment does not print secrets; build artifacts do not embed secrets |
+| G7 | CI workflows as authorization code | No `pull_request_target` / `workflow_run` job checks out and runs untrusted PR code with secrets or a write token; third-party actions pinned to a commit SHA; workflow token permissions least-privilege |
 
 ---
 
@@ -144,3 +157,5 @@ Where the ceiling binds, check that the compensating controls are actually prese
 | H8 | Security.txt | `/.well-known/security.txt` present with a contact address for responsible disclosure |
 | H9 | Dependency update policy | Process exists for reviewing and applying security patches; automated alerts (Dependabot / Renovate) enabled |
 | H10 | Backup and recovery | Database backups enabled and tested; point-in-time recovery available; backup access is restricted |
+| H11 | Build-mode gates | Routes and tools gated on `import.meta.env.DEV` / `MODE` / `NODE_ENV` are absent from the shipped build; checks on `MODE` and `DEV` agree (`--mode` does not change `NODE_ENV`) |
+| H12 | Preview and default hosts | Platform default, preview, and branch URLs are covered by the same access policy as the main domain; preview environments cannot reach production data or secrets |

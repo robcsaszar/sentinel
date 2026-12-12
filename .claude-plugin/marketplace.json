@@ -8,8 +8,8 @@
     {
       "name": "robcsaszar-sentinel",
       "source": "./",
-      "description": "Static security audit skill for web application codebases: stack triage, checklist-driven scan, and a PASS/FAIL/MANUAL-REVIEW report with file:line evidence and remediation code.",
-      "version": "0.7.1"
+      "description": "Static security audit skill for web application codebases: stack triage, checklist-driven scan, and a severity-ranked PASS/FAIL/HARDENING/MANUAL-REVIEW report with file:line evidence and remediation code.",
+      "version": "0.8.0"
     }
   ]
 }
