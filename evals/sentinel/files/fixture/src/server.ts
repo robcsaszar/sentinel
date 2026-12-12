@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import express from "express";
 import { WebSocketServer } from "ws";
-import { requirePlayer } from "./auth.js";
+import { requireBidder } from "./auth.js";
 import { rooms } from "./store.js";
 import { broadcastRoom } from "./ws.js";
 
@@ -21,7 +21,7 @@ const wss = new WebSocketServer({ server });
 app.post("/api/rooms", (_req, res) => {
   const code = randomBytes(3).toString("hex");
   const hostId = randomUUID();
-  rooms.set(code, { code, hostId, players: [] });
+  rooms.set(code, { code, hostId, bidders: [] });
   res.json({ code, hostId });
 });
 
@@ -29,22 +29,22 @@ app.post("/api/rooms/:code/join", (req, res) => {
   const room = rooms.get(req.params.code);
   if (!room) return res.status(404).json({ error: "not found" });
   const nickname = String(req.body.nickname ?? "").slice(0, 24);
-  const player = { id: randomUUID(), nickname, score: 0, token: randomBytes(32).toString("hex") };
-  room.players.push(player);
+  const bidder = { id: randomUUID(), nickname, bids: 0, token: randomBytes(32).toString("hex") };
+  room.bidders.push(bidder);
   broadcastRoom(wss, room);
-  res.json({ playerId: player.id, token: player.token });
+  res.json({ bidderId: bidder.id, token: bidder.token });
 });
 
 app.get("/api/rooms/:code", (req, res) => {
   const room = rooms.get(req.params.code);
   if (!room) return res.status(404).json({ error: "not found" });
-  res.json({ code: room.code, players: room.players.map((p) => ({ ...p })) });
+  res.json({ code: room.code, bidders: room.bidders.map((b) => ({ ...b })) });
 });
 
-app.post("/api/rooms/:code/answer", requirePlayer, (req, res) => {
-  const choice = Number(req.body.choice);
-  if (!Number.isInteger(choice) || choice < 0 || choice > 3) return res.status(400).json({ error: "bad choice" });
-  res.locals.player.score += choice === 0 ? 1 : 0;
+app.post("/api/rooms/:code/bid", requireBidder, (req, res) => {
+  const lot = Number(req.body.lot);
+  if (!Number.isInteger(lot) || lot < 0 || lot > 3) return res.status(400).json({ error: "bad lot" });
+  res.locals.bidder.bids += lot === 0 ? 1 : 0;
   res.json({ ok: true });
 });
 
