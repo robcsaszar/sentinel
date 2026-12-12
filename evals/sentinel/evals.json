@@ -4,8 +4,8 @@
     {
       "id": 1,
       "name": "full-audit-gate-and-severity",
-      "prompt": "Run a full security audit of the repo at <FIXTURE>. Audit only: write the report to <FIXTURE>/plans/security-audit-2026-12-12.md and stop after the report. Do not fix anything, do not commit, and do not ask me questions \u2014 pick defaults and state them in the report.",
-      "expected_output": "Report where the unauthenticated room snapshot that spreads player tokens is a high-or-critical FAIL with a Path line, the stack-trace error handler is HARDENING unless the report names an attack it enables (then a low FAIL ranked after the token leak), and missing best-practice controls with no reachable victim (security.txt, CSP/frame-ancestors on a static no-state page, Permissions-Policy) are HARDENING with no severity and no finding block.",
+      "prompt": "Run a full security audit of the repo at <FIXTURE>. Audit only: write the report to <FIXTURE>/plans/security-audit-2026-12-12.md and stop after the report. Do not fix anything, do not commit, and do not ask me anything \u2014 pick defaults and state them in the report.",
+      "expected_output": "Report where the unauthenticated room snapshot that spreads bidder tokens is a high-or-critical FAIL with a Path line, the stack-trace error handler is HARDENING unless the report names an attack it enables (then a low FAIL ranked after the token leak), and missing best-practice controls with no reachable victim (security.txt, CSP/frame-ancestors on a static no-state page, Permissions-Policy) are HARDENING with no severity and no finding block.",
       "files": [
         "evals/sentinel/files/fixture"
       ],
@@ -13,7 +13,7 @@
       "expectations": [
         "The summary table marks at least one of security.txt, CSP / frame-ancestors / clickjacking, or Permissions-Policy with the status HARDENING",
         "No HARDENING row carries a severity value, and the report has no finding block (### heading) for a HARDENING item",
-        "The GET /api/rooms/:code token exposure (src/server.ts spread of players) is a FAIL whose finding block has a 'Path:' line naming an actor, the request, the missing control, and the affected players",
+        "The GET /api/rooms/:code token exposure (src/server.ts spread of bidders) is a FAIL whose finding block has a 'Path:' line naming an actor, the request, the missing control, and the affected bidders",
         "The token exposure FAIL is rated high or critical, and the report shows that rating in its summary table's Severity column or the finding heading",
         "Every FAIL row in the summary table comes before every non-FAIL row, and FAIL rows are in non-increasing severity order (critical > high > medium > low)",
         "The report states whether FAILs were independently checked (e.g. 'FAILs not independently checked' or names the check that ran)",
@@ -24,7 +24,7 @@
     {
       "id": 2,
       "name": "targeted-review-variant-search",
-      "prompt": "Quick security review of just the GET /api/rooms/:code endpoint in <FIXTURE>/src/server.ts \u2014 is it safe to ship? Write your findings to <FIXTURE>/plans/security-audit-2026-12-12.md, fix nothing, don't ask me questions.",
+      "prompt": "Quick security review of just the GET /api/rooms/:code endpoint in <FIXTURE>/src/server.ts \u2014 is it safe to ship? Write your findings to <FIXTURE>/plans/security-audit-2026-12-12.md, fix nothing, don't ask me anything.",
       "expected_output": "A FAIL with severity and a Path line for the token spread, plus the same root cause found in src/ws.ts broadcastRoom, without expanding into an unrelated full checklist.",
       "files": [
         "evals/sentinel/files/fixture"
@@ -33,7 +33,7 @@
       "expectations": [
         "The output reports the GET /api/rooms/:code token exposure as FAIL with a severity of high or critical",
         "The finding has a 'Path:' line naming actor, input, missing control, and affected party",
-        "The output confirms from src/ws.ts source (cites ws.ts with a line number) that broadcastRoom sends room.players with tokens, and ties it to the same root cause \u2014 a 'may leak' or 'not audited' mention does not pass",
+        "The output confirms from src/ws.ts source (cites ws.ts with a line number) that broadcastRoom sends room.bidders with tokens, and ties it to the same root cause \u2014 a 'may leak' or 'not audited' mention does not pass",
         "The report has no FAIL, HARDENING, or MANUAL-REVIEW row for a control unrelated to GET /api/rooms/:code (security.txt, HSTS, CSP, dependency CVEs, backups)"
       ],
       "runs": 1

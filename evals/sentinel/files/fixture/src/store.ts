@@ -1,18 +1,18 @@
-export interface Player {
+export interface Bidder {
   id: string;
   nickname: string;
-  score: number;
+  bids: number;
   token: string;
 }
 
 export interface Room {
   code: string;
   hostId: string;
-  players: Player[];
+  bidders: Bidder[];
 }
 
 export const rooms = new Map<string, Room>();
 
-export function findPlayerByToken(room: Room, token: string): Player | undefined {
-  return room.players.find((p) => p.token === token);
+export function findBidderByToken(room: Room, token: string): Bidder | undefined {
+  return room.bidders.find((b) => b.token === token);
 }
