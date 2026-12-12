@@ -15,7 +15,7 @@ Thanks for considering a contribution to `sentinel`. This repo publishes a singl
 
 ## Quality bar
 
-The skill should stay generically useful outside the project it was originally built for. A PR that ties its instructions to one repo's conventions, or that softens the PASS/FAIL/MANUAL-REVIEW evidence discipline, will be asked to fix that before merge.
+The skill should stay generically useful outside the project it was originally built for. A PR that ties its instructions to one repo's conventions, or that softens the PASS/FAIL/HARDENING/MANUAL-REVIEW evidence discipline, will be asked to fix that before merge.
 
 ## Questions
 

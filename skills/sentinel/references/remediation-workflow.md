@@ -54,7 +54,7 @@ If no verification command exists, say so once and mark subsequent fixes as unve
 
 Security fixes disproportionately change what happens *at request time*, and a type-check and build both pass with flying colours on a policy that breaks every page in production. Compile-time verification cannot see a runtime regression.
 
-When a fix touches any of these, exercise a real request before marking it `[✓]`:
+When a fix touches any of these, exercise a real request before marking it `[✓]` — against a local or dev server, with dummy accounts and fixtures, stopping at the smallest result that shows the fix holds. Never send verification traffic to a deployed endpoint or a real account:
 
 | Fix touches | Failure a build won't catch | Verify by |
 |---|---|---|
@@ -62,7 +62,7 @@ When a fix touches any of these, exercise a real request before marking it `[✓
 | Auth, sessions, cookies | Everyone is logged out, or nobody can log in | Complete one real login and one authenticated request |
 | Middleware / hooks | Applies to routes it shouldn't, or misses routes it should | Hit one affected and one unaffected route |
 | Rate limiting | Limit fires on the first request, or never fires | Send N+1 requests and confirm where it trips |
-| DB schema or query changes | Missing table/column at runtime; query returns nothing | Run the query against the real database |
+| DB schema or query changes | Missing table/column at runtime; query returns nothing | Run the query against a local or dev database |
 
 Framework-managed policies are the classic trap: setting a header by hand that the framework also wants to manage produces a valid build and a broken site, because the framework's own injected content no longer satisfies the policy. Prefer the framework's native configuration for anything it already knows how to emit.
 
@@ -109,6 +109,6 @@ When the user answers with a constraint rather than a fix ("it's a free account,
 
 The report file is the deliverable, so it must not go stale the moment remediation starts.
 
-After each item resolves, update its row in the summary table: `FAIL` → `FIXED` / `DISMISSED` / `BLOCKED`, `MANUAL-REVIEW` → `CONFIRMED` / `FIXED` / `ACCEPTED` / `DEFERRED`. Append the disposition (and reason, where given) to that finding's block.
+After each item resolves, update its row in the summary table: `FAIL` → `FIXED` / `DISMISSED` / `BLOCKED`, `MANUAL-REVIEW` → `CONFIRMED` / `FIXED` / `ACCEPTED` / `DEFERRED`, `HARDENING` → `FIXED` when the user named it, otherwise unchanged. Append the disposition (and reason, where given) to that finding's block.
 
 At the end, add a short disposition summary at the top of the file: counts by outcome, plus any outstanding operator actions required before deploy. Someone reading the file cold a month later should learn what was decided, not just what was found.
