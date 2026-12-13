@@ -109,6 +109,6 @@ When the user answers with a constraint rather than a fix ("it's a free account,
 
 The report file is the deliverable, so it must not go stale the moment remediation starts.
 
-After each item resolves, update its row in the summary table: `FAIL` → `FIXED` / `DISMISSED` / `BLOCKED`, `MANUAL-REVIEW` → `CONFIRMED` / `FIXED` / `ACCEPTED` / `DEFERRED`, `HARDENING` → `FIXED` when the user named it, otherwise unchanged. Append the disposition (and reason, where given) to that finding's block.
+After each item resolves, update its row in the summary table: `FAIL` → `FIXED` / `DISMISSED` / `BLOCKED`, `MANUAL-REVIEW` → `CONFIRMED` / `FIXED` / `ACCEPTED` / `DEFERRED`, `HARDENING` → `FIXED` when the user named it, otherwise unchanged. Append the disposition (and reason, where given) to that finding's block. Rows keep their position; do not re-sort after a status change.
 
 At the end, add a short disposition summary at the top of the file: counts by outcome, plus any outstanding operator actions required before deploy. Someone reading the file cold a month later should learn what was decided, not just what was found.

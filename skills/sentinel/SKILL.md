@@ -1,6 +1,6 @@
 ---
 name: sentinel
-description: 'Use for a security audit or security review of a web application codebase, when checking for vulnerabilities, hardening before a release or pen-test engagement, or working through the findings of an earlier audit. Covers XSS, SQLi, CSP and security headers, authn/authz, session and cookie handling, secrets management, rate limiting, error disclosure, and dependency CVEs. Produces a written, severity-ranked markdown report with PASS / FAIL / HARDENING / MANUAL-REVIEW verdicts and file-and-line evidence. Not for general code review or style/architecture feedback — this skill is security-specific.'
+description: 'Use for a security audit or security review of a web application codebase, when checking for vulnerabilities, hardening before a release or pen-test engagement, or working through the findings of an earlier audit. Covers XSS, SQLi, CSP and security headers, authn/authz, session and cookie handling, secrets management, rate limiting, error disclosure, and dependency CVEs. Produces a written, severity-ranked markdown report with PASS / FAIL / HARDENING / MANUAL-REVIEW verdicts and file-and-line evidence. Not for general code review or style/architecture feedback, a review of only the pending diff (security-review), or an unattended one-fix scan (tend-security).'
 disable-model-invocation: true
 ---
 
@@ -33,13 +33,13 @@ State your stack summary in one paragraph before Phase 2. Wrong assumptions here
 
 MANDATORY READ: [`references/security-checklist.md`](references/security-checklist.md) and [`references/hunting-method.md`](references/hunting-method.md)
 
-Do NOT load `references/security-checklist.md` for targeted single-endpoint reviews — it will expand scope beyond the task. Load it only for full-codebase audits. For a targeted review, load `references/finding-rules.md` only: the gate and severity apply, the route inventory and lifecycle walk do not.
+Do NOT load `references/security-checklist.md` for targeted single-endpoint reviews — it will expand scope beyond the task. Load it only for full-codebase audits. For a targeted review, load `references/finding-rules.md` and `references/hunting-method.md`: the gate, severity, *Trace each input* and *Derived copies* apply (they define the endpoint's request path); the route inventory and lifecycle walk do not.
 
 First build the route inventory (`hunting-method.md`). Then work through every category in the checklist in order — skipping a group requires a written reason in the report. Then run the lifecycle walk for each credential type.
 
 For each category:
 
-- Read the relevant source file(s). Do not mark PASS from memory.
+- Read the relevant source file(s). Do not mark PASS from memory — a memory-based PASS is false assurance.
 - If the file doesn't exist, mark MANUAL-REVIEW with a note.
 - Record the verdict (PASS / FAIL / HARDENING / MANUAL-REVIEW) and one-line evidence note.
 
@@ -51,7 +51,7 @@ If the repo is too large to read every file, prioritise by risk: auth flows and 
 
 MANDATORY READ: [`references/finding-rules.md`](references/finding-rules.md)
 
-Review your raw scan notes. Put every candidate through the FAIL gate (`finding-rules.md`), then apply the verdict rules:
+Review your raw scan notes. Put every in-scope candidate through the FAIL gate (`finding-rules.md`), then apply the verdict rules:
 
 - **PASS** — you read the relevant code and confirmed the control is in place. Cite file:line.
 - **FAIL** — the gate holds: actor, input, missing control, affected party, result — all from source. You have a snippet. You can write a fix. Assign a severity.
@@ -88,15 +88,15 @@ Never claim user-only without having run the probe, and never silently perform a
 
 Write the report to a local markdown file — this file is the deliverable, not the chat message.
 
-**Path:** `plans/security-audit-YYYY-MM-DD.md` by default. If `plans/` doesn't exist, ask where it belongs rather than guessing. If a report for today already exists, ask: overwrite, or supersede with a note pointing at the prior file.
+**Path:** `plans/security-audit-YYYY-MM-DD.md` by default. If `plans/` doesn't exist, ask where it belongs; if a report for today already exists, ask: overwrite, or supersede with a note pointing at the prior file. When the user said not to ask, create `plans/` or supersede, and say so in the scope line.
 
 **Structure:**
 
 1. Scope line — what was audited, what was excluded, and why.
 2. Phase 1 stack triage paragraph.
-3. Summary table: `| # | Category | Status | Severity | Notes |` — one row per checklist category, sorted FAIL (most severe first), then MANUAL-REVIEW, HARDENING, PASS.
+3. Summary table: `| # | Category | Status | Severity | Notes |` — one row per checklist category, sorted by Status first: FAIL (most severe first), then MANUAL-REVIEW, HARDENING, PASS. A category merged into another finding is named in that finding's Category cell and gets no row of its own. Targeted review: rows only for controls on the named endpoint's own request path and for variants of its FAILs; anything else noticed goes in one `Outside this review` line under the table, with no verdict; if one looks critical or high, say so in that line and recommend a full audit.
 4. A finding block for every FAIL and MANUAL-REVIEW.
-5. An explicit list of skipped files/routes with reasons.
+5. An explicit list of skipped files/routes with reasons (targeted review: only files on the request path you did not read; the scope line covers the rest).
 
 **Finding block format:**
 
@@ -136,9 +136,7 @@ The report stands on its own if they stop here. Do not begin fixing because fixe
 
 MANDATORY READ: [`references/remediation-workflow.md`](references/remediation-workflow.md)
 
-Show the FAIL status board upfront, most severe first, then offer `(s)tart per-item / (A)pply all / (Q)uit`.
-
-For each item: announce → flag prerequisites (new env var, DB table, dependency, breaking change) → apply the smallest fix → run the Phase 1 verification command → show the diff → ask `(a)pprove / (r)evise / (s)kip / (A)pply-all / (Q)uit` → commit that finding alone on approval → update the board and the report file.
+Follow the Phase 5 protocol in `remediation-workflow.md`: board first, then one item at a time.
 
 HARDENING items join the board only if the user names them. The commit comes after the answer, never before: `(r)evise` and `(s)kip` must leave no commit to unwind. Never mark an item fixed on an unverified change, and never bundle two findings into one commit.
 
@@ -148,7 +146,7 @@ HARDENING items join the board only if the user names them. The commit comes aft
 
 One item at a time. Each block expands that finding's one-line **Action** from the report into working instructions — the report stays concise, this is where it becomes followable. Not a competing format; a zoom level.
 
-**Where** (exact dashboard path, CLI command, or file), **Steps** (numbered), **What good looks like** (the expected state, so "checked it" is verifiable), and **Agent boundary** (what you can do versus what only the user can do — from the Phase 3 capability probe).
+Use the block format in `remediation-workflow.md` (Where / Steps / What good looks like / Agent boundary).
 
 Capture a disposition for each — confirmed / fixed / accepted-as-is / deferred — with the user's reason where they gave one, and write it back to the report file. Close with a disposition summary and any operator actions still required before deploy.
 
@@ -156,17 +154,13 @@ Capture a disposition for each — confirmed / fixed / accepted-as-is / deferred
 
 ## NEVER
 
-- **NEVER mark PASS without reading the file**
-  **Instead:** Read the file, cite file:line in the evidence note.
-  **Why:** Memory-based PASS verdicts produce false assurance — the whole point of the audit is evidence.
-
 - **NEVER mark FAIL without a code snippet**
   **Instead:** Quote the exact vulnerable line(s) from the file you actually opened. If you can't find a snippet, it's MANUAL-REVIEW.
   **Why:** A FAIL without evidence is assertion, not audit — developers need the exact location to fix it, and one finding that turns out to be invented discredits every other finding in the report.
 
 - **NEVER conflate FAIL and MANUAL-REVIEW**
   **Instead:** FAIL = you can write the fix right now. MANUAL-REVIEW = you cannot, and you name the exact proxy, platform, or dashboard fact you could not see — never guess it.
-  **Why:** Mixing them destroys the actionability of the report.
+  **Why:** The owner acts on a FAIL by merging the fix and on a MANUAL-REVIEW by checking a fact; a mislabelled item gets the wrong action or none.
 
 - **NEVER file a missing control as FAIL on its own**
   **Instead:** Complete the five-part gate — actor, input, missing control, affected party, result. If no actor can reach it or nobody else is harmed, mark it HARDENING.
@@ -176,21 +170,9 @@ Capture a disposition for each — confirmed / fixed / accepted-as-is / deferred
   **Instead:** Verify against a local or dev server with dummy accounts and fixtures, and stop at the smallest result that settles the claim.
   **Why:** An audit that touches production can cause the outage, data exposure, or lockout it was meant to prevent.
 
-- **NEVER declare an action user-only without running the capability probe**
-  **Instead:** Check for credentials, an authenticated CLI, and config-as-code first, then state the boundary explicitly.
-  **Why:** Handing back a task you could have done yourself wastes a round trip and pushes avoidable work onto the user.
-
-- **NEVER mark a FAIL fixed without the verification command passing**
-  **Instead:** Run the project's type-check/build/tests after each fix; revert or repair before marking it done.
-  **Why:** A fix that doesn't compile isn't a fix, and stacking the next one on a broken tree makes the failure impossible to attribute.
-
 - **NEVER treat a green build as verification for a fix that changes runtime behavior**
   **Instead:** For headers/CSP, auth, middleware, rate limits, or schema changes, exercise a real request against a local or dev server with dummy accounts — fetch the page, complete the login, run the query — before marking it done.
   **Why:** Type-check and build pass happily on a CSP that blanks every page in production; compile-time checks cannot see a request-time regression.
-
-- **NEVER skip Phase 1 stack triage**
-  **Instead:** Read `package.json` and one config file before scanning anything.
-  **Why:** Which IP header to trust, which CSP approach is valid, and which auth model applies all depend on the stack — wrong assumptions cascade into wrong verdicts.
 
 - **NEVER report remediation code that doesn't match the project's framework/library**
   **Instead:** Write fixes using the exact APIs already in use (e.g. SvelteKit `cookies.set`, not `res.setHeader`).
