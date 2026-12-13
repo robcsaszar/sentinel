@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": { "build": "tsc", "test": "node --test" },
-  "dependencies": { "express": "4.21.2", "ws": "8.18.0", "better-sqlite3": "11.7.0" },
+  "dependencies": { "express": "4.21.2", "ws": "8.23.0", "better-sqlite3": "11.7.0" },
   "devDependencies": { "typescript": "5.7.2" }
 }
