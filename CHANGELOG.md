@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [SemVer](https://semver.org/).
 
+## [0.8.1] - 2026-12-14
+
+Fixes from an eval of 0.8.0.
+
+### Changed
+
+- Targeted single-endpoint review: the summary table has rows only for controls on the named endpoint's own request path and for variants of its FAILs. Anything else noticed goes on one `Outside this review` line with no verdict; if it looks critical or high, that line says so and recommends a full audit. Before, a targeted review added HARDENING rows for app-wide controls the endpoint cannot reach.
+- A checklist category merged into another finding is named in that finding's Category cell and has no row of its own, so no FAIL row lands below the non-FAIL rows.
+- A targeted review loads `references/hunting-method.md` as well as `references/finding-rules.md`, because the first defines the request path. The route inventory and lifecycle walk still do not apply.
+- The skipped-files list of a targeted review covers only unread files on the request path.
+- When the user said not to ask, the skill creates `plans/` or supersedes today's report, and says so in the scope line.
+- Summary-table rows keep their position after a status change in Phase 5 or 6.
+- The description names what the skill is not for: a review of only the pending diff, and an unattended one-fix scan.
+
+### Removed
+
+- Four NEVER entries that repeated a rule in the body, and the Phase 5 and Phase 6 text that repeated `references/remediation-workflow.md`. The rules themselves are unchanged.
+
 ## [0.8.0] - 2026-12-12
 
 Upstreamed from working use of the skill in a real codebase.
@@ -76,6 +94,7 @@ Upstreamed from working use of the skill in a real codebase.
 
 - Initial release: sentinel skill.
 
+[0.8.1]: https://github.com/robcsaszar/sentinel/releases/tag/v0.8.1
 [0.8.0]: https://github.com/robcsaszar/sentinel/releases/tag/v0.8.0
 [0.7.1]: https://github.com/robcsaszar/sentinel/releases/tag/v0.7.1
 [0.7.0]: https://github.com/robcsaszar/sentinel/releases/tag/v0.7.0
