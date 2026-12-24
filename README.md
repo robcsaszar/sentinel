@@ -37,6 +37,8 @@ Copy the `skills/` directory into your project's `.claude/skills/`.
 
 The eval suite lives in [`evals/sentinel/`](evals/sentinel/), outside the skill directory: two cases in `evals.json` and a small self-contained fixture app with planted findings under `files/fixture/`. The fixture is deliberately vulnerable; do not deploy it.
 
+The rest of my skills and agents are listed at [nhg.design/skills](https://nhg.design/skills).
+
 ## License
 
 [MIT](LICENSE) © Rob Csaszar
